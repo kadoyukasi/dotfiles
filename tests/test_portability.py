@@ -33,14 +33,54 @@ def test_managed_configs_parse() -> None:
     hooks = json.loads(read(".codex/hooks.json"))
     tomllib.loads(read(".codex/config.toml"))
 
-    commands = [
-        hook["command"]
-        for groups in hooks["hooks"].values()
-        for group in groups
-        for hook in group["hooks"]
-    ]
-    assert all("hooks/run.py" in command for command in commands)
-    assert all("git rev-parse" not in command for command in commands)
+    for groups in hooks["hooks"].values():
+        for group in groups:
+            for hook in group["hooks"]:
+                for key in ("command", "commandWindows"):
+                    command = hook[key]
+                    assert ".codex/hooks/run.py" in command
+                    assert "git rev-parse --show-toplevel" in command
+
+
+@pytest.mark.parametrize(
+    ("event", "payload", "expected_field"),
+    [
+        ("SessionStart", {}, "additionalContext"),
+        ("UserPromptSubmit", {"prompt": "hook の確認"}, "additionalContext"),
+        (
+            "PreToolUse",
+            {"tool_name": "Bash", "tool_input": {"command": "git reset --hard HEAD~1"}},
+            "permissionDecision",
+        ),
+        (
+            "PermissionRequest",
+            {"tool_name": "Bash", "tool_input": {"command": "git reset --hard HEAD~1"}},
+            "decision",
+        ),
+    ],
+)
+def test_codex_hook_command_runs_from_subdirectory(
+    event: str, payload: dict, expected_field: str, tmp_path: Path
+) -> None:
+    hook = json.loads(read(".codex/hooks.json"))["hooks"][event][0]["hooks"][0]
+    if os.name == "nt":
+        powershell = shutil.which("pwsh") or "powershell"
+        command = [powershell, "-NoProfile", "-Command", hook["commandWindows"]]
+    else:
+        command = ["sh", "-c", hook["command"]]
+
+    result = subprocess.run(
+        command,
+        cwd=ROOT / "tests",
+        env={**os.environ, "CODEX_HOME": str(tmp_path / "empty codex home")},
+        input=json.dumps(payload, ensure_ascii=False),
+        encoding="utf-8",
+        capture_output=True,
+        check=True,
+    )
+    output = json.loads(result.stdout)["hookSpecificOutput"]
+    assert output["hookEventName"] == event
+    assert expected_field in output
 
 
 def test_codex_hook_dispatcher_is_repo_scoped() -> None:

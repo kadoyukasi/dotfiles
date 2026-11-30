@@ -105,8 +105,9 @@ The user-level defaults are loaded from `~/.codex/config.toml` and `~/.codex/AGE
 
 インストーラーは、このクローンの `.codex/config.toml` 用にリポジトリローカルの Git clean フィルターも登録します。フィルターは、プロジェクトの信頼設定、フックの承認状態、マーケットプレイス情報と一部の端末固有パスをステージ時に除きます。pre-commit フックでもステージ済みの設定を検査します。アンインストール時に、このフィルターの登録を解除します。
 
-This repository includes project-scoped Codex hooks in `.codex/hooks.json`. The dispatcher runs them only inside the dotfiles checkout.
+Codex は信頼済みの dotfiles チェックアウトで `.codex/hooks.json` を読み込みます。Hook はサブディレクトリから起動した場合も Git のルートを基準にスクリプトを探します。Orca の通知用 Hook など、端末の `$CODEX_HOME/hooks.json` にある Hook も同時に読み込まれます。
 
+Windows では PowerShell と `PATH` 上の `python`、macOS などでは `python3` を使います。新規または変更された Hook は、dotfiles で開いた Codex CLI の `/hooks` で内容を確認して承認してください。
 
 The hooks are repo-local and currently do four things:
 

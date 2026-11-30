@@ -1,4 +1,3 @@
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -36,7 +35,8 @@ def main() -> None:
         return
 
     hook_path = Path(__file__).with_name(hook_file).resolve()
-    os.execv(sys.executable, [sys.executable, str(hook_path)])
+    result = subprocess.run([sys.executable, str(hook_path)], check=False)
+    raise SystemExit(result.returncode)
 
 
 if __name__ == "__main__":
