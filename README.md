@@ -107,7 +107,7 @@ The user-level defaults are loaded from `~/.codex/config.toml` and `~/.codex/AGE
 
 Codex は信頼済みの dotfiles チェックアウトで `.codex/hooks.json` を読み込みます。Hook はサブディレクトリから起動した場合も Git のルートを基準にスクリプトを探します。Orca の通知用 Hook など、端末の `$CODEX_HOME/hooks.json` にある Hook も同時に読み込まれます。
 
-Windows では PowerShell と `PATH` 上の `python`、macOS などでは `python3` を使います。新規または変更された Hook は、dotfiles で開いた Codex CLI の `/hooks` で内容を確認して承認してください。
+Windows では PowerShell と `PATH` 上の `python`、macOS などでは `python3` を使います。Windows の Hook は Git の出力を UTF-8 で読み取り、日本語を含むチェックアウト先でも動作します。新規または変更された Hook は、dotfiles で開いた Codex CLI の `/hooks` で内容を確認して承認してください。
 
 The hooks are repo-local and currently do four things:
 

@@ -62,16 +62,29 @@ def test_managed_configs_parse() -> None:
 def test_codex_hook_command_runs_from_subdirectory(
     event: str, payload: dict, expected_field: str, tmp_path: Path
 ) -> None:
+    checkout = tmp_path / "日本語の dotfiles"
+    shutil.copytree(ROOT / ".codex/hooks", checkout / ".codex/hooks")
+    subdirectory = checkout / "nested directory"
+    subdirectory.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=checkout, check=True)
+
     hook = json.loads(read(".codex/hooks.json"))["hooks"][event][0]["hooks"][0]
     if os.name == "nt":
         powershell = shutil.which("pwsh") or "powershell"
-        command = [powershell, "-NoProfile", "-Command", hook["commandWindows"]]
+        # Reproduce a Japanese Windows console's decoding of native output.
+        command = [
+            powershell,
+            "-NoProfile",
+            "-Command",
+            "[Console]::OutputEncoding = [System.Text.Encoding]::GetEncoding(932); "
+            + hook["commandWindows"],
+        ]
     else:
         command = ["sh", "-c", hook["command"]]
 
     result = subprocess.run(
         command,
-        cwd=ROOT / "tests",
+        cwd=subdirectory,
         env={**os.environ, "CODEX_HOME": str(tmp_path / "empty codex home")},
         input=json.dumps(payload, ensure_ascii=False),
         encoding="utf-8",
