@@ -109,6 +109,12 @@ Codex は信頼済みの dotfiles チェックアウトで `.codex/hooks.json` �
 
 Windows では PowerShell と `PATH` 上の `python`、macOS などでは `python3` を使います。Windows の Hook は Git の出力を UTF-8 で読み取り、日本語を含むチェックアウト先でも動作します。新規または変更された Hook は、dotfiles で開いた Codex CLI の `/hooks` で内容を確認して承認してください。
 
+Orca で `plugin contents changed; hook approval required` が表示された場合は、Codex がプラグインの変更を検出し、同梱フックの再承認を求めています。`context-mode` のフックは次の手順で再承認できます。
+
+1. PowerShell で `codex -C "<dotfiles のチェックアウト先>"` を実行します。`<dotfiles のチェックアウト先>` は実際のパスに置き換えてください。
+2. Codex CLI で `/hooks` を開き、`context-mode@context-mode` の `PostToolUse` など、再承認を求められているフックの内容を確認して承認します。
+3. Orca で新しい Codex セッションを開き、`context-mode` のツールを実行して同じエラーが出ないことを確認します。
+
 The hooks are repo-local and currently do four things:
 
 - add startup context for dotfiles-specific conventions
