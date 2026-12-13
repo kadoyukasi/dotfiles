@@ -17,7 +17,7 @@ link .gitignore
 link .zshenv
 link .zshrc
 copy .gitconfig
-copy .codex/config.toml
+copy .codex/config.template.toml
 copy .config/distill/config.json
 copy .config/distill/dsl/global.json
 copy .config/gh/config.yml

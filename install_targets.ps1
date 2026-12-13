@@ -11,6 +11,7 @@ function Get-DotfileTargets {
     foreach ($Line in Get-Content -LiteralPath (Join-Path $PSScriptRoot "install_targets.txt")) {
         $Mode, $Item = $Line -split " ", 2
         $Destination = switch -Wildcard ($Item) {
+            ".codex/config.template.toml" { Join-Path $CodexDir "config.toml"; break }
             ".codex/*"     { Join-Path $CodexDir $Item.Substring(7); break }
             ".config/gh/*" { Join-Path $GhDir $Item.Substring(11); break }
             ".config/mise/config.toml" {

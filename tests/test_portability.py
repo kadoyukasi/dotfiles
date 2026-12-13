@@ -12,6 +12,7 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+CODEX_TEMPLATE = ".codex/config.template.toml"
 
 
 def read(path: str) -> str:
@@ -21,7 +22,7 @@ def read(path: str) -> str:
 def clean_codex_config(config: str | None = None) -> str:
     result = subprocess.run(
         ["bash", str(ROOT / ".githooks/clean-codex-config")],
-        input=read(".codex/config.toml") if config is None else config,
+        input=read(CODEX_TEMPLATE) if config is None else config,
         text=True,
         capture_output=True,
         check=True,
@@ -31,7 +32,12 @@ def clean_codex_config(config: str | None = None) -> str:
 
 def test_managed_configs_parse() -> None:
     hooks = json.loads(read(".codex/hooks.json"))
-    tomllib.loads(read(".codex/config.toml"))
+    project = tomllib.loads(read(".codex/config.toml"))
+    assert project == {"features": {"hooks": True}}
+    defaults = tomllib.loads(read(CODEX_TEMPLATE))
+    assert defaults["model"] == "gpt-6.3-astra"
+    assert defaults["model_reasoning_effort"] == defaults["plan_mode_reasoning_effort"] == "high"
+    assert defaults["service_tier"] == "default"
 
     for groups in hooks["hooks"].values():
         for group in groups:
@@ -177,8 +183,8 @@ def test_tracked_files_have_no_machine_local_home_paths() -> None:
     violations = []
 
     for path in filter(None, tracked):
-        if path == ".codex/config.toml":
-            content = clean_codex_config()
+        if path in (".codex/config.toml", CODEX_TEMPLATE):
+            content = clean_codex_config(read(path))
         else:
             raw = (ROOT / path).read_bytes()
             if b"\0" in raw:
@@ -191,6 +197,22 @@ def test_tracked_files_have_no_machine_local_home_paths() -> None:
             violations.append(path)
 
     assert violations == []
+
+
+def test_pre_commit_blocks_codex_state_without_filter(tmp_path: Path) -> None:
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / ".codex").mkdir()
+    paths = [".codex/config.toml", CODEX_TEMPLATE]
+    for path in paths:
+        (tmp_path / path).write_text("[hooks.state]\n", encoding="utf-8")
+    subprocess.run(["git", "add", "--", *paths], cwd=tmp_path, check=True)
+    result = subprocess.run(
+        ["bash", str(ROOT / ".githooks/pre-commit")],
+        cwd=tmp_path, text=True, capture_output=True,
+    )
+    assert result.returncode == 1
+    for path in paths:
+        assert f"blocked machine-local Codex state in: {path}" in result.stdout
 
 
 def test_powershell_profile_without_terminal() -> None:
@@ -243,6 +265,7 @@ def test_cross_platform_script_contract() -> None:
     assert ".githooks/* text eol=lf" in attributes
     assert "*.sh text eol=lf" in attributes
     assert ".codex/config.toml filter=codex-config" in attributes
+    assert f"{CODEX_TEMPLATE} filter=codex-config" in attributes
 
     for script in (read("install.sh"), installer):
         assert "filter.codex-config.clean" in script
@@ -269,6 +292,7 @@ def test_app_config_destinations(shell: str, tmp_path: Path) -> None:
     ):
         env.pop(name, None)
     env["XDG_CONFIG_HOME"] = str(config)
+    env["CODEX_HOME"] = str(tmp_path / "codex home")
 
     if shell == "bash":
         args = [
@@ -301,6 +325,8 @@ Get-DotfileTargets | ForEach-Object {
     starship = ".config/starship.toml"
     dsl = ".config/distill/dsl/global.json"
     targets = destinations()
+    assert targets[CODEX_TEMPLATE] == ("copy", tmp_path / "codex home/config.toml")
+    assert ".codex/config.toml" not in targets
     assert targets[mise] == ("copy", config / "mise/config.toml")
     assert targets[sheldon] == ("copy", config / "sheldon/plugins.toml")
     assert targets[starship] == ("link", config / "starship.toml")

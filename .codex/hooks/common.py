@@ -7,6 +7,7 @@ from typing import Any
 PROTECTED_PATHS = (
     ".codex/hooks.json",
     ".codex/config.toml",
+    ".codex/config.template.toml",
     ".githooks/pre-commit",
     "install.sh",
     "install.ps1",

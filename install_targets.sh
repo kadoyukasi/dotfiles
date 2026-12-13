@@ -1,5 +1,6 @@
 dotfile_destination() {
     case "$1" in
+        .codex/config.template.toml) printf '%s/config.toml\n' "${CODEX_HOME:-$HOME/.codex}" ;;
         .codex/*) printf '%s/%s\n' "${CODEX_HOME:-$HOME/.codex}" "${1#.codex/}" ;;
         .config/gh/*)
             printf '%s/%s\n' "${GH_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/gh}" "${1#.config/gh/}"

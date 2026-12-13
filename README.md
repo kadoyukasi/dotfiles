@@ -68,12 +68,14 @@ pwsh -File .\install.ps1
 
 ## Codex settings
 
-インストーラーは `$CODEX_HOME`（未指定時は `~/.codex`）に共有の指示、ルール、スキル、プロファイルをファイル単位でリンクし、`config.toml` がない場合だけ初期コピーを作ります。共有側の更新は端末の `config.toml` に必要な項目を反映してください。プロジェクトの信頼設定、フックの承認、デスクトップのランタイムやプラグインのパス、遠隔操作の設定は各端末で管理します。
+インストーラーは `$CODEX_HOME`（未指定時は `~/.codex`）に共有の指示、ルール、スキル、プロファイルをファイル単位でリンクします。[配布用テンプレート](.codex/config.template.toml) は端末の `config.toml` がない場合だけそこにコピーします。再導入でも上書きせず、アンインストール後も残します。プロジェクトの信頼設定、フックの承認、デスクトップのランタイムやプラグインのパス、遠隔操作の設定は各端末で管理します。
 
-The managed Codex configuration balances implementation quality with token use:
+このリポジトリの [.codex/config.toml](.codex/config.toml) はプロジェクトのフックだけを有効にします。dotfiles での作業時も端末や CLI プロファイルのモデル、推論量、速度、プラグインの選択を引き継ぎます。旧版の `config.toml` へのシンボリックリンクがある場合は移行前に端末設定を退避し、通常ファイルとして復元してください。
 
-- `gpt-6.2-sol` with `model_reasoning_effort = "medium"` for implementation and debugging
-- `service_tier = "default"` for standard speed and `model_verbosity = "low"` for models that apply the verbosity override
+新規導入時の設定は次のとおりです。
+
+- GPT-6.3 Astra で通常時と Plan モードの推論量をともに `high` に設定します。
+- 標準速度（`service_tier = "default"`）で、対応モデルの応答の詳細度を `low` にします。
 - 大量入力には `context-mode` を有効化。新しい端末ではプラグインを端末側にもインストールしてください。
 - 承認は `on-request` と `auto_review`、サンドボックスは `workspace-write` を初期値にします。Windows では `[windows].sandbox = "unelevated"` も適用します。
 
@@ -101,15 +103,31 @@ The user-level defaults are loaded from `~/.codex/config.toml` and `~/.codex/AGE
 - 検索範囲を絞り、未変更の資料・取得済み結果を再利用する。
 - 大量出力はcontext-modeで処理し、件数・該当箇所・終了コードを返す。失敗・不確実性があれば原文と周辺を確認する。
 - 成功済み検証は変更・失敗・未解決の懸念がある場合に再実行する。必要な検証を省略しない。
-- 実装・原因調査は既定の `medium` を使う。軽い整形や機械的な変更は `low`、難しい設計や再現しにくい不具合は必要に応じて `high` にする。CLI では `codex -c 'model_reasoning_effort="low"'` のように指定できる。デスクトップではチャットの推論量を選ぶ。
-- 案件固有の指定がなければ、一般ユーザー向けの PC ソフトウェア一製品を想定し、通常の起動・操作経路で変更を検証する。
+- 短い調査は `low`、範囲の明確な実装は `medium`、難しい設計は `xhigh` も試す。CLI の `/model` またはデスクトップのモデル選択から切り替える。Fast は待ち時間を優先する作業で選ぶ。
+- 対象製品や対応 OS などはプロジェクトの `AGENTS.md` に記載する。通常の利用経路で変更前後を比較し、不具合は再現と回帰検証を行う。
 - デスクトップのコミット指示は Conventional Commits の書式と対象差分の確認に絞る。
 
 設定項目は[OpenAI公式設定リファレンス](https://learn.chatgpt.com/docs/config-file/config-reference)を参照。削減率と精度の維持は未計測。同種タスクの使用量と受入条件の達成を比較して評価する。
 
 設定と共通指示は新しいチャットで確認する。既存の端末設定に反映する際は、モデル、推論量、速度、コミット指示の対象項目と、`AGENTS.md`、`skills/distill/SKILL.md` の差分を確認する。
 
-インストーラーは、このクローンの `.codex/config.toml` 用にリポジトリローカルの Git clean フィルターも登録します。フィルターは、プロジェクトの信頼設定、フックの承認状態、マーケットプレイス情報と一部の端末固有パスをステージ時に除きます。pre-commit フックでもステージ済みの設定を検査します。アンインストール時に、このフィルターの登録を解除します。
+インストーラーは、このクローンの `.codex/config.toml` と `.codex/config.template.toml` にリポジトリローカルの Git clean フィルターを登録します。フィルターは、プロジェクトの信頼設定、フックの承認状態、マーケットプレイス情報と一部の端末固有パスをステージ時に除きます。pre-commit フックでもステージ済みの両ファイルを検査します。アンインストール時に、このフィルターの登録を解除します。
+
+### 長時間の実装と UI 検証
+
+複数回の修正と検証が必要なときに限り、[Persistent mode](https://learn.chatgpt.com/docs/long-running-work?surface=app) を選びます。デスクトップでは設定の General で利用可能にし、Astra のモデル選択で ∞ を選びます。使用量が増える場合があります。次の例の角括弧を置き換えて依頼します。
+
+```text
+目的は［対象ユーザーが完了できる操作］です。［起動方法・再現手順］で現状を確認してください。
+［維持すべき機能・保存形式・対応環境］を守り、実装方法は既存の設計に合わせて判断してください。
+［期待する結果］と［回帰テスト・ビルド］が両方成立したら完了です。
+UI は同じ手順で変更前後を比較し、利用可能な録画があれば［問題の時刻］付近のちらつき、
+入力への反応、音声とのずれを確認してください。録画や外部送信には事前に許可を得てください。
+未達なら修正と再検証を続けてください。新しい手掛かりがなく同じ失敗が続く場合は、
+独立した作業を終えたうえで、再現手順・試した方法・残る判断事項を報告してください。
+```
+
+### Codex フック
 
 Codex は信頼済みの dotfiles チェックアウトで `.codex/hooks.json` を読み込みます。Hook はサブディレクトリから起動した場合も Git のルートを基準にスクリプトを探します。Orca の通知用 Hook など、端末の `$CODEX_HOME/hooks.json` にある Hook も同時に読み込まれます。
 

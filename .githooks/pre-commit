@@ -99,7 +99,7 @@ while IFS= read -r -d '' header && IFS= read -r -d '' path; do
     done
 
     git cat-file blob "$new_oid" > "$TMPDIR_CHECK/blob"
-    if [ "$path" = ".codex/config.toml" ] &&
+    if [[ "$path" == ".codex/config.toml" || "$path" == ".codex/config.template.toml" ]] &&
         grep -a -E '^[[:space:]]*\[(projects\.|hooks\.state(\]|\.)|marketplaces\.)' "$TMPDIR_CHECK/blob" >/dev/null; then
         printf '[secret-check] blocked machine-local Codex state in: %q\n' "$path"
         echo "Run the platform installer to enable the clean filter."

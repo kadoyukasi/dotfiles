@@ -21,6 +21,7 @@ def test_detects_destructive_shell_commands() -> None:
 
 def test_detects_protected_paths_in_commands() -> None:
     assert command_touches_protected_paths("Get-Content .codex/config.toml -Raw")
+    assert command_touches_protected_paths("Get-Content .codex/config.template.toml -Raw")
     assert command_touches_protected_paths("cat README.md")
     assert not command_touches_protected_paths("cat Brewfile")
 

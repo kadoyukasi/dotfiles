@@ -5,6 +5,7 @@
 !.gitignore
 !AGENTS.md
 !config.toml
+!config.template.toml
 !*.config.toml
 !hooks.json
 !hooks/
