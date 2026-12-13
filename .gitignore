@@ -31,3 +31,7 @@ Temporary Items
 
 # Machine-local Git configuration
 /.gitconfig.local
+
+# Python test artifacts
+__pycache__/
+.pytest_cache/

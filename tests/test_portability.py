@@ -69,7 +69,10 @@ def test_codex_hook_command_runs_from_subdirectory(
     subprocess.run(["git", "init", "-q"], cwd=checkout, check=True)
 
     hook = json.loads(read(".codex/hooks.json"))["hooks"][event][0]["hooks"][0]
+    env = {**os.environ, "CODEX_HOME": str(tmp_path / "empty codex home")}
     if os.name == "nt":
+        # Resolve the hook's python command before any recursive version-manager shims.
+        env["PATH"] = os.pathsep.join((str(Path(sys.executable).parent), env["PATH"]))
         powershell = shutil.which("pwsh") or "powershell"
         # Reproduce a Japanese Windows console's decoding of native output.
         command = [
@@ -85,7 +88,7 @@ def test_codex_hook_command_runs_from_subdirectory(
     result = subprocess.run(
         command,
         cwd=subdirectory,
-        env={**os.environ, "CODEX_HOME": str(tmp_path / "empty codex home")},
+        env=env,
         input=json.dumps(payload, ensure_ascii=False),
         encoding="utf-8",
         capture_output=True,
