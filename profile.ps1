@@ -1,7 +1,3 @@
-# PSReadLine: syntax highlighting, autosuggestions, history substring search
-# Mirrors zsh-syntax-highlighting + zsh-autosuggestions + zsh-history-substring-search
-Import-Module PSReadLine -ErrorAction SilentlyContinue
-
 # uv tools can use UV_TOOL_BIN_DIR or XDG paths.
 $UvToolsBin = Join-Path $HOME ".local/bin"
 if (Get-Command uv -ErrorAction SilentlyContinue) {
@@ -22,28 +18,34 @@ if (Get-Command mise -ErrorAction SilentlyContinue) {
     }
 }
 
-Set-PSReadLineOption -EditMode Emacs
-Set-PSReadLineOption -PredictionSource History
-Set-PSReadLineOption -PredictionViewStyle InlineView
-Set-PSReadLineOption -Colors @{
-    Command   = 'Cyan'
-    Parameter = 'DarkCyan'
-    String    = 'Yellow'
-    Operator  = 'DarkYellow'
-    Variable  = 'Green'
-    Number    = 'DarkGreen'
-    Comment   = 'DarkGray'
-    Error     = 'Red'
-}
+# Keep tool discovery available to automation without initializing a terminal UI.
+$UseTerminalUI = $Host.UI.SupportsVirtualTerminal -and $env:TERM -ne 'dumb' -and
+    -not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected -and
+    -not ([Environment]::GetCommandLineArgs() -match '^-(?:NonI(?:nteractive)?|Command|c|File|f|EncodedCommand|ec)$')
+if ($UseTerminalUI -and (Import-Module PSReadLine -PassThru -ErrorAction SilentlyContinue)) {
+    Set-PSReadLineOption -EditMode Emacs
+    Set-PSReadLineOption -PredictionSource History
+    Set-PSReadLineOption -PredictionViewStyle InlineView
+    Set-PSReadLineOption -Colors @{
+        Command   = 'Cyan'
+        Parameter = 'DarkCyan'
+        String    = 'Yellow'
+        Operator  = 'DarkYellow'
+        Variable  = 'Green'
+        Number    = 'DarkGreen'
+        Comment   = 'DarkGray'
+        Error     = 'Red'
+    }
 
-# Ctrl+P/N: history substring search (mirrors zsh-history-substring-search)
-Set-PSReadLineKeyHandler -Key Ctrl+p -Function HistorySearchBackward
-Set-PSReadLineKeyHandler -Key Ctrl+n -Function HistorySearchForward
-# Ctrl+V: paste from clipboard (Emacs mode binds Ctrl+V to QuotedInsert by default)
-Set-PSReadLineKeyHandler -Key Ctrl+v -Function Paste
-# F9: menu completion (Ctrl+Space removed — conflicts with Japanese IME switching)
-Remove-PSReadLineKeyHandler -Key Ctrl+Spacebar -ErrorAction SilentlyContinue
-Set-PSReadLineKeyHandler -Key F9 -Function MenuComplete
+    # Ctrl+P/N: history substring search (mirrors zsh-history-substring-search)
+    Set-PSReadLineKeyHandler -Key Ctrl+p -Function HistorySearchBackward
+    Set-PSReadLineKeyHandler -Key Ctrl+n -Function HistorySearchForward
+    # Ctrl+V: paste from clipboard (Emacs mode binds Ctrl+V to QuotedInsert by default)
+    Set-PSReadLineKeyHandler -Key Ctrl+v -Function Paste
+    # F9: menu completion (Ctrl+Space removed — conflicts with Japanese IME switching)
+    Remove-PSReadLineKeyHandler -Key Ctrl+Spacebar -ErrorAction SilentlyContinue
+    Set-PSReadLineKeyHandler -Key F9 -Function MenuComplete
+}
 
 # eza: modern ls/tree replacement (mirrors eza on macOS)
 if (Get-Command eza -ErrorAction SilentlyContinue) {
@@ -55,7 +57,7 @@ if (Get-Command eza -ErrorAction SilentlyContinue) {
 }
 
 # zoxide: smart cd with frecency history (mirrors autojump + enhancd on macOS)
-if (Get-Command zoxide -ErrorAction SilentlyContinue) {
+if ($UseTerminalUI -and (Get-Command zoxide -ErrorAction SilentlyContinue)) {
     Invoke-Expression (& { (zoxide init powershell | Out-String) })
 }
 
@@ -76,7 +78,7 @@ if (-not $env:STARSHIP_CONFIG) {
         $env:STARSHIP_CONFIG = $CandidateConfig
     }
 }
-if (Get-Command starship -ErrorAction SilentlyContinue) {
+if ($UseTerminalUI -and (Get-Command starship -ErrorAction SilentlyContinue)) {
     Invoke-Expression (&starship init powershell)
 }
 

@@ -193,6 +193,21 @@ def test_tracked_files_have_no_machine_local_home_paths() -> None:
     assert violations == []
 
 
+def test_powershell_profile_without_terminal() -> None:
+    pwsh = shutil.which("pwsh")
+    if not pwsh:
+        pytest.skip("pwsh is not installed")
+    result = subprocess.run(
+        [pwsh, "-NoProfile", "-NonInteractive", "-Command",
+         "$ErrorActionPreference = 'Stop'; . ./profile.ps1; "
+         "if ($UseTerminalUI) { throw 'Unexpected terminal UI' }; "
+         "Get-Command git-vscode-show -ErrorAction Stop | Out-Null"],
+        cwd=ROOT, capture_output=True, env={**os.environ, "TERM": "dumb"},
+    )
+    assert result.returncode == 0, result.stderr
+    assert not result.stderr
+
+
 def test_pre_commit_blocks_machine_local_home_paths() -> None:
     machine_paths = (
         "/" + "Users/example/work/cache",

@@ -34,6 +34,12 @@ Package manager by platform:
 winget install --id Microsoft.PowerShell --source winget
 ```
 
+PowerShell のプロファイルは対話端末で PSReadLine、zoxide、Starship を初期化します。リダイレクトや `TERM=dumb` での実行でも uv と mise は利用できます。
+
+Codex からの起動が `CreateProcessAsUserW failed: 5` で失敗する場合は、通常の端末で `Get-Command pwsh -All` を確認します。WindowsApps の起動エイリアスしかない場合は、[公式 ZIP 版](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows)をユーザー専用ディレクトリに展開し、ユーザー PATH で WindowsApps より前に置く方法があります。端末と Codex を再起動して `(Get-Command pwsh).Source` と `$PSHOME` を確認します。ZIP 版の導入、更新、PATH の変更と解除は端末側で管理します。
+
+Windows の制約付き言語モードでプロファイルの読み込みが拒否される場合は、端末の `~/.codex/config.toml` の先頭セクションより前に `allow_login_shell = false` を指定し、新しいセッションで確認します。Codex のシェルが既定でプロファイルをスキップするため、必要なツールは PATH から直接起動できるようにします。対話端末の設定は変わりません。外部コマンドをパイプに渡すと名前付きパイプのアクセスが拒否される環境では、`git log -n 5` のようにコマンド自体の絞り込みを使います。
+
 ### 2. Install Scoop
 
 If Scoop is not installed, `install.ps1` will install it automatically. To install manually:
